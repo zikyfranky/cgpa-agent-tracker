@@ -43,3 +43,9 @@ prisma/dev.db-journal
 # Ensure app/courses is NOT ignored by making the exclusion specific
 /courses/
 !/app/courses/
+
+# Local State & Cache
+.timetable_hash
+scripts/sync_cache.json
+state/
+*.bak

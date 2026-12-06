@@ -8,62 +8,62 @@ datasource db {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  matricNumber  String   @unique
-  role          String   @default("STUDENT")
-  targetCgpa    Float    @default(3.5)
-  results       Result[]
-  topics        Topic[]
-  timetable     Timetable[]
-  state         UserState?
-  insight       Insight?
-  createdAt     DateTime @default(now())
+  id           String      @id @default(cuid())
+  matricNumber String      @unique
+  role         String      @default("STUDENT")
+  targetCgpa   Float       @default(3.5)
+  createdAt    DateTime    @default(now())
+  insight      Insight?
+  results      Result[]
+  timetable    Timetable[]
+  topics       Topic[]
+  state        UserState?
 }
 
 model Result {
-  id          String   @id @default(cuid())
-  userId      String
-  courseCode  String
-  courseName  String?
-  units       Int      @default(0)
-  level       Int
-  semester    String
-  grade       String
-  gradePoint  Int
-  caScore     Float?
-  examScore   Float?
-  user        User     @relation(fields: [userId], references: [id])
+  id         String  @id @default(cuid())
+  userId     String
+  courseCode String
+  courseName String?
+  units      Int     @default(0)
+  level      Int
+  semester   String
+  grade      String
+  gradePoint Int
+  caScore    Float?
+  examScore  Float?
+  user       User    @relation(fields: [userId], references: [id])
 
   @@unique([userId, courseCode, level, semester])
 }
 
 model Topic {
-  level         Int      @default(300)
-  semester      String   @default("Second Semester")
-  id            String   @id @default(cuid())
+  level         Int       @default(300)
+  semester      String    @default("Second Semester")
+  id            String    @id @default(cuid())
   userId        String
   courseCode    String
   title         String
-  content       String?  // The extracted text or summary
-  difficulty    Int      @default(1) // 1-5 scale
-  status        String   @default("UNSEEN") // UNSEEN, READING, MASTERED
+  content       String?
+  difficulty    Int       @default(1)
+  status        String    @default("UNSEEN")
   feedback      String?
-  sourceFile    String?  // Path to the file in /courses/
+  sourceFile    String?
   lastStudiedAt DateTime?
-  user          User     @relation(fields: [userId], references: [id])
+  user          User      @relation(fields: [userId], references: [id])
 
   @@index([courseCode])
 }
 
 model Timetable {
-  id          String   @id @default(cuid())
-  userId      String
-  courseCode  String
-  day         String   // Monday, Tuesday, etc.
-  startTime   String   // HH:mm
-  endTime     String   // HH:mm
-  location    String?
-  user        User     @relation(fields: [userId], references: [id])
+  id         String  @id @default(cuid())
+  userId     String
+  courseCode String
+  day        String
+  startTime  String
+  endTime    String
+  location   String?
+  user       User    @relation(fields: [userId], references: [id])
 }
 
 model UserState {
@@ -76,13 +76,13 @@ model UserState {
 }
 
 model Insight {
-  id              String   @id @default(cuid())
-  userId          String   @unique
-  lastUpdated     String   // Changed to String to avoid character conversion quirks
+  id              String @id @default(cuid())
+  userId          String @unique
+  lastUpdated     String
   currentCgpa     Float
   targetCgpa      Float
   gap             Float
   semester        String
-  recommendations String   // Stored as JSON string
-  user            User     @relation(fields: [userId], references: [id])
+  recommendations String
+  user            User   @relation(fields: [userId], references: [id])
 }

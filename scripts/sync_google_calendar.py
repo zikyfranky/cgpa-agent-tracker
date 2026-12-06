@@ -8,6 +8,7 @@ from google.auth.transport.requests import Request
 
 TOKEN_PATH = '/opt/data/integration/google/codingwithisaac_token.json'
 DB_PATH = '/opt/data/projects/cgpa-agent-tracker/prisma/dev.db'
+CACHE_PATH = '/opt/data/projects/cgpa-agent-tracker/scripts/sync_cache.json'
 CALENDAR_SUMMARY = 'FUTMX Timetable'
 TAG = '[FUTMX]'
 
@@ -20,7 +21,15 @@ def get_calendar_service():
                           client_id=data.get('client_id'),
                           client_secret=data.get('client_secret'))
     if creds.expired and creds.refresh_token:
-        creds.refresh(Request())
+        try:
+            creds.refresh(Request())
+            # Save the new valid token
+            data['token'] = creds.token
+            with open(TOKEN_PATH, 'w') as f:
+                json.dump(data, f, indent=2)
+        except Exception as e:
+            print(f"FAILED: Google Calendar token refresh failed: {str(e)}")
+            exit(1)
     return build('calendar', 'v3', credentials=creds)
 
 def get_or_create_calendar(service):
@@ -30,7 +39,30 @@ def get_or_create_calendar(service):
             return entry['id']
     return service.calendars().insert(body={'summary': CALENDAR_SUMMARY, 'timeZone': 'Africa/Lagos'}).execute()['id']
 
+def has_timetable_changed():
+    conn = sqlite3.connect(DB_PATH)
+    data = conn.cursor().execute('SELECT * FROM Timetable ORDER BY id').fetchall()
+    conn.close()
+    current_hash = str(hash(tuple(data)))
+    
+    if os.path.exists(CACHE_PATH):
+        try:
+            with open(CACHE_PATH, 'r') as f:
+                old_hash = json.load(f).get('hash')
+                if old_hash == current_hash:
+                    return False
+        except:
+            pass
+                
+    with open(CACHE_PATH, 'w') as f:
+        json.dump({'hash': current_hash}, f)
+    return True
+
 def sync():
+    if not has_timetable_changed():
+        print('[SILENT]')
+        return
+
     service = get_calendar_service()
     calendar_id = get_or_create_calendar(service)
     now_utc = datetime.now(timezone.utc).isoformat()
